@@ -434,7 +434,12 @@ body.door-open { overflow: hidden; }
   text-shadow: 2px 2px 0 #3a2210; line-height: 1.2; font-size: 22px; margin: 0; text-wrap: balance; }
 .cdcase .brand { font-family: var(--f-mono); }
 
-.bgmcard .foot b { font-weight: 700; font-size: 14px; }
+.bgmcard .foot b { font-weight: 700; font-size: 14px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
+.bgm-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.bgm-list .trk span:last-child { opacity: 0; color: var(--gold); font-size: 12px; }
+.bgm-list .trk.sel span:last-child, .bgm-list li.sel .trk span:last-child { opacity: 1; }
+.bgm-list li.sel .trk { background: rgba(255,210,122,.18); }
+.bgm-list li.playing .tn::before { content: "♪ "; color: var(--gold); }
 .bgmcard .ytbox { min-height: 200px; }
 
 </style>
@@ -504,7 +509,9 @@ body.door-open { overflow: hidden; }
     <div class="wbar"><span class="wt">Now Playing · BGM</span></div>
     <div class="win-body">
       <div class="ytbox"><div id="bgmYT"></div></div>
-      <div class="foot"><b id="bgmTitle"></b><span class="label">위쪽 BGM 버튼으로 켜고 꺼요</span></div>
+      <div class="foot"><b id="bgmTitle"></b><button type="button" class="btn sm" id="bgmNext" hidden>다른 노래 ▶▶</button></div>
+      <ol class="bgm-list" id="bgmList" aria-label="배경음악 목록"></ol>
+      <span class="label">들어올 때마다 랜덤으로 시작해요 · 제목을 누르면 그 노래가 나와요</span>
     </div>
   </section>
 
@@ -528,10 +535,14 @@ const CONFIG = {
   HANDLE: "SINCE 2026",          // 오른쪽 위 작은 글씨
   SITE: "EOMKKEON",
 
-  // 배경음악: 유튜브 주소를 넣으면 유튜브로, 비워 두면 assets 폴더의 mp3 로 나와요
-  BGM_YT: "https://youtu.be/ZSRzCbpIxZo",
-  BGM_START: 0,                    // 몇 초부터 틀지
-  BGM_TITLE: "Snowman — Sia",      // 플레이어에 보일 노래 이름
+  // 배경음악: 유튜브 노래 목록. 들어올 때마다 이 중 하나가 랜덤으로 나오고, 끝나면 다른 노래로 넘어가요
+  // 노래를 더 넣으려면 { yt: "유튜브 주소", title: "노래 이름", start: 몇 초부터 } 줄을 복사해서 추가하세요
+  // 목록을 비워 두면 assets 폴더의 mp3 가 나와요
+  BGM_LIST: [
+    { yt: "https://youtu.be/ZSRzCbpIxZo", title: "Snowman — Sia", start: 0 },
+    { yt: "https://youtu.be/PzGMTEhRj2k", title: "블루 크리스마스 — 김윤아", start: 0 },
+    { yt: "https://youtu.be/_I9raORZxZg", title: "Warm Christmas — SOLE", start: 0 },   // title 을 비워 두면 유튜브 제목이 자동으로 나와요
+  ],
 
   // 작품 목록 (WORKS 메뉴). 위에서부터 순서대로 보여요.
   // url 에 포스타입 주소를 넣으면 누를 때 바로 이동해요. 비워 두면 '링크 준비 중'으로 보여요.
@@ -805,8 +816,10 @@ const Sound = (() => {
     error: () => bell([220, 277.18, 329.63], { type: "triangle", dur: 0.7, vol: 0.06 }),            // 둥 (오류)
     startup,
   };
-  // 배경음악: CONFIG.BGM_YT 가 있으면 유튜브, 없으면 mp3
-  const ytBgm = ytIdOf(CONFIG.BGM_YT || "");
+  // 배경음악: CONFIG.BGM_LIST 에 유튜브 노래가 있으면 그중 랜덤으로, 없으면 mp3
+  const bgmList = (CONFIG.BGM_LIST || []).map(x => ({ ...x, id: ytIdOf(x.yt) })).filter(x => x.id);
+  const ytBgm = bgmList.length > 0;
+  let bi = Math.floor(Math.random() * Math.max(bgmList.length, 1));
   let yp = null, ypReady = false, wantPlay = false;
   const isPlaying = () => ytBgm ? !!(yp && ypReady && yp.getPlayerState && yp.getPlayerState() === 1) : !bgm().paused;
   function ui() {
@@ -814,19 +827,50 @@ const Sound = (() => {
     const playing = on && started && isPlaying();
     b.setAttribute("aria-pressed", String(playing));
     $("soundLabel").textContent = playing ? "BGM ON" : on ? "BGM" : "BGM OFF";
+    if (ytBgm && $("bgmTitle")) $("bgmTitle").textContent = songName(bi);
+    const ol = $("bgmList");
+    if (ol) [...ol.children].forEach((li, i) => { li.classList.toggle("sel", i === bi); li.classList.toggle("playing", i === bi && playing); li.querySelector(".tn").textContent = songName(i); li.setAttribute("aria-current", i === bi ? "true" : "false"); });
+  }
+  function songName(i) { return bgmList[i].title || "Track " + pad(i + 1); }
+  function playIndex(i) {
+    bi = i; on = true; wantPlay = true; started = true;
+    try { localStorage.setItem("mt-sound", "on"); } catch {}
+    const s = bgmList[bi];
+    if (yp && ypReady) { try { yp.loadVideoById({ videoId: s.id, startSeconds: s.start || 0 }); } catch {} }
+    ui();
+  }
+  function nextSong() {
+    let n = bi;
+    if (bgmList.length > 1) { do { n = Math.floor(Math.random() * bgmList.length); } while (n === bi); }
+    playIndex(n);
   }
   function setupYT() {
     const card = $("bgmCard"); if (!card) return;
     card.hidden = false;
-    $("bgmTitle").textContent = CONFIG.BGM_TITLE || "BGM";
+    const nb = $("bgmNext"); if (nb) { nb.hidden = bgmList.length < 2; nb.onclick = nextSong; }
+    // 재생 목록 (누르면 그 노래로)
+    const ol = $("bgmList");
+    if (ol) bgmList.forEach((s, i) => {
+      const li = el("li"); const b = el("button", "trk"); b.type = "button";
+      b.append(el("span", null, pad(i + 1)), el("span", "tn", songName(i)), el("span", null, "♪"));
+      b.onclick = () => playIndex(i); li.append(b); ol.append(li);
+      // 제목을 안 적었으면 유튜브 제목을 가져와요
+      if (!s.title) fetch("https://noembed.com/embed?url=" + encodeURIComponent("https://www.youtube.com/watch?v=" + s.id))
+        .then(r => r.json()).then(d => { if (d && d.title && !s.title) { s.title = d.title; ui(); } }).catch(() => {});
+    });
+    ui();
     loadYT().then(() => {
       if (!window.YT || !window.YT.Player) return;
       yp = new YT.Player("bgmYT", {
-        host: "https://www.youtube-nocookie.com", videoId: ytBgm, width: "100%", height: "100%",
-        playerVars: { playsinline: 1, rel: 0, loop: 1, playlist: ytBgm, start: CONFIG.BGM_START || 0 },
+        host: "https://www.youtube-nocookie.com", videoId: bgmList[bi].id, width: "100%", height: "100%",
+        playerVars: { playsinline: 1, rel: 0, start: bgmList[bi].start || 0 },
         events: {
           onReady: () => { ypReady = true; try { yp.setVolume(45); } catch {} if (wantPlay && on) yp.playVideo(); ui(); },
-          onStateChange: (e) => { if (e.data === 1) { started = true; on = true; } ui(); },
+          onStateChange: (e) => {
+            if (e.data === 1) { started = true; on = true; try { const d = yp.getVideoData(); if (d && d.title && !bgmList[bi].title) bgmList[bi].title = d.title; } catch {} }
+            if (e.data === 0) { if (bgmList.length > 1) nextSong(); else { try { yp.seekTo(bgmList[bi].start || 0, true); yp.playVideo(); } catch {} } }
+            ui();
+          },
         },
       });
     });
