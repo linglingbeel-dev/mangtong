@@ -442,6 +442,8 @@ body.door-open { overflow: hidden; }
 .bgm-list li.playing .tn::before { content: "♪ "; color: var(--gold); }
 .bgmcard .ytbox { min-height: 200px; }
 
+.cdcase .cover > img.cimg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: 1; display: block; }
+.cdcase .cover:has(> img.cimg) { padding: 0; background: #fbf3e4; }
 </style>
 
 <div class="bgp" aria-hidden="true"></div><div class="bgl" aria-hidden="true"></div><div class="veil" aria-hidden="true"></div><div class="twinkle" aria-hidden="true"><i style="left:33.1%;top:16.2%;animation-delay:2.08s;animation-duration:2.53s"></i><i style="left:53.4%;top:36.4%;animation-delay:0.19s;animation-duration:3.31s"></i><i style="left:5.6%;top:42.8%;animation-delay:0.22s;animation-duration:2.56s"></i><i style="left:42.8%;top:79.7%;animation-delay:0.40s;animation-duration:2.80s"></i><i style="left:62.2%;top:91.1%;animation-delay:1.85s;animation-duration:3.11s"></i><i style="left:95.7%;top:6.4%;animation-delay:2.75s;animation-duration:2.92s"></i><i style="left:15.8%;top:13.1%;animation-delay:0.99s;animation-duration:3.87s"></i><i style="left:19.3%;top:56.7%;animation-delay:2.04s;animation-duration:3.07s"></i><i style="left:54.6%;top:7.9%;animation-delay:0.19s;animation-duration:2.77s"></i><i style="left:67.3%;top:42.2%;animation-delay:1.01s;animation-duration:3.45s"></i><i style="left:45.5%;top:30.2%;animation-delay:2.54s;animation-duration:3.66s"></i><i style="left:25.4%;top:56.0%;animation-delay:1.68s;animation-duration:3.98s"></i><i style="left:72.0%;top:29.1%;animation-delay:3.14s;animation-duration:2.61s"></i><i style="left:42.1%;top:73.2%;animation-delay:0.49s;animation-duration:3.28s"></i><i style="left:5.8%;top:64.8%;animation-delay:2.45s;animation-duration:3.43s"></i><i style="left:86.0%;top:31.5%;animation-delay:2.22s;animation-duration:3.47s"></i><i style="left:57.7%;top:44.9%;animation-delay:2.69s;animation-duration:4.10s"></i><i style="left:47.5%;top:64.4%;animation-delay:0.19s;animation-duration:3.66s"></i><i style="left:64.1%;top:95.4%;animation-delay:2.63s;animation-duration:2.91s"></i><i style="left:39.0%;top:64.9%;animation-delay:0.07s;animation-duration:3.23s"></i><i style="left:18.1%;top:13.0%;animation-delay:0.19s;animation-duration:3.78s"></i><i style="left:14.4%;top:25.3%;animation-delay:1.25s;animation-duration:3.97s"></i></div>
@@ -541,7 +543,10 @@ const CONFIG = {
   BGM_LIST: [
     { yt: "https://youtu.be/ZSRzCbpIxZo", title: "Snowman — Sia", start: 0 },
     { yt: "https://youtu.be/PzGMTEhRj2k", title: "블루 크리스마스 — 김윤아", start: 0 },
-    { yt: "https://youtu.be/_I9raORZxZg", title: "Warm Christmas — SOLE", start: 0 },   // title 을 비워 두면 유튜브 제목이 자동으로 나와요
+    { yt: "https://youtu.be/_I9raORZxZg", title: "Warm Christmas — SOLE", start: 0 },
+    { yt: "https://youtu.be/LTBOi8FG7gw", title: "Something Devine — Sam Ock", start: 0 },
+    { yt: "https://youtu.be/gbZMRPcZ3QY", title: "The Magic of Christmas Time — 태연", start: 0 },
+    { yt: "https://youtu.be/TTwk0aKZ2yk", title: "Have Yourself a Merry Little Christmas — 융진", start: 0 },   // title 을 비워 두면 유튜브 제목이 자동으로 나와요
   ],
 
   // 작품 목록 (WORKS 메뉴). 위에서부터 순서대로 보여요.
@@ -549,11 +554,12 @@ const CONFIG = {
   WORKS: [
     // status: "완결" · "단편" · "연재 중" 등 / 단편은 SINGLE, 나머지는 ALBUM 으로 표시돼요
     // color: "purple" · "green" · "blue" · "pink" 중 하나 (CD 케이스 색)
+    // cover: 표지 그림 파일 (assets 폴더에 올린 그림). 넣으면 그 그림이 CD 표지로 나와요
     // yt: CD를 누르면 나올 유튜브 주소, start: 몇 초부터 재생할지 (비워 두면 음악 없이 CD만 돌아요)
     // deco: 표지 꾸밈 "cosmic"(궤도 별·지구본) · "shooting"(별똥별·소용돌이) · "drip"(녹는 별·체크) · "flame"(불꽃 별)
-    { title: "사범님 집에 놀러 가도 됩니까", status: "연재 중", desc: "", url: "https://posty.pe/pdyurlgc", color: "blue", deco: "drip", yt: "https://youtu.be/oqPjeXOXKls", start: 0 },
-    { title: "붓다 섯다", status: "완결", desc: "", url: "https://posty.pe/pehre1zc", color: "purple", deco: "cosmic", yt: "https://youtu.be/q2i2O-Mcvj4", start: 7 },
-    { title: "이번 엄은 다르다!", status: "단편", desc: "", url: "https://posty.pe/p3esblvc", color: "green", deco: "shooting", yt: "https://youtu.be/5a1Gew595MY", start: 8 },
+    { title: "사범님 집에 놀러 가도 됩니까", status: "연재 중", desc: "", url: "https://posty.pe/pdyurlgc", cover: "assets/cover-sabum.jpg", color: "blue", deco: "drip", yt: "https://youtu.be/oqPjeXOXKls", start: 0 },
+    { title: "붓다 섯다", status: "완결", desc: "", url: "https://posty.pe/pehre1zc", cover: "assets/cover-budda.jpg", color: "purple", deco: "cosmic", yt: "https://youtu.be/q2i2O-Mcvj4", start: 7 },
+    { title: "이번 엄은 다르다!", status: "단편", desc: "", url: "https://posty.pe/p3esblvc", cover: "assets/cover-eom.jpg", color: "green", deco: "shooting", yt: "https://youtu.be/5a1Gew595MY", start: 8 },
   ],  // 오른쪽 위 주소 표시
 };
 /* ============================================================ */
@@ -1460,6 +1466,13 @@ function loadYT() {
 function caseFor(wk, i) {
   const no = pad(i + 1);
   const cs = el("div", "cdcase"); const cover = el("div", "cover");
+  if (wk.cover) {   // 표지 그림이 있으면 그림으로
+    const img = el("img", "cimg"); img.src = wk.cover; img.alt = wk.title + " 표지";
+    cover.append(img);
+    const tray = el("div", "tray"); tray.append(el("span", null, "MANGTONG RECORDS · " + no));
+    cs.append(tray, cover);
+    return cs;
+  }
   const vol = el("div", "vol"); vol.append(el("span", null, "VOL."), el("b", null, no));
   cover.append(vol, el("h3", "ktitle", wk.title), el("span", "brand", "MANGTONG RECORDS"));
   const deco = COVER_DECO[wk.deco] || COVER_DECO[i % 2 ? "shooting" : "cosmic"];
