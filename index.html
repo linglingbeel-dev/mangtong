@@ -706,6 +706,7 @@ function demoApi() {
     async gbList(before) { return gb.filter(r => (admin || !r.hidden) && (before == null || r.id < before)).sort((a, b) => b.id - a.id).slice(0, PAGE).map(gbView); },
     async gbAdd({ nickname, password, content, secret }) { gb.push({ id: seq++, created_at: new Date().toISOString(), nickname, pw: password, content, is_secret: secret, reply: null, hidden: false }); },
     async gbDelete(id, pw) { const i = gb.findIndex(r => r.id === id && r.pw === pw); if (i < 0) return false; gb.splice(i, 1); return true; },
+    async gbEdit(id, pw, text) { const r = gb.find(r => r.id === id && r.pw === pw); if (!r) return false; r.content = text.trim(); return true; },
     async gbOpen(id, pw) { const r = gb.find(r => r.id === id && r.pw === pw); return r ? { content: r.content, reply: r.reply } : null; },
     async gbReply(id, text) { need(); const g = gb.find(r => r.id === id); g.reply = text.trim() || null; g.replied_at = g.reply ? new Date().toISOString() : null; },
     async gbHide(id, v) { need(); gb.find(r => r.id === id).hidden = v; },
@@ -755,6 +756,7 @@ async function supabaseApi() {
     gbList: (before) => rpc("gb_list", { p_limit: PAGE, p_before: before ?? null }),
     gbAdd: ({ nickname, password, content, secret }) => rpc("gb_add", { p_nickname: nickname, p_password: password, p_content: content, p_secret: secret }),
     gbDelete: (id, pw) => rpc("gb_delete", { p_id: id, p_password: pw }),
+    gbEdit: (id, pw, text) => rpc("gb_edit", { p_id: id, p_password: pw, p_content: text }),
     gbOpen: async (id, pw) => { const d = await rpc("gb_open", { p_id: id, p_password: pw }); return d && d.length ? d[0] : null; },
     gbReply: (id, text) => rpc("gb_reply", { p_id: id, p_reply: text }),
     gbHide: (id, v) => rpc("gb_set_hidden", { p_id: id, p_hidden: v }),
@@ -1358,6 +1360,13 @@ async function showGuestbook() {
         btn(r.hidden ? "다시 보이기" : "숨기기", "sm", async () => { await api.gbHide(r.id, !r.hidden); await reload(); }),
         btn("삭제", "sm danger", () => confirmInline(slot, "지울까요? 되돌릴 수 없어요.", "삭제", async () => { await api.gbAdminDelete(r.id); await reload(); })));
     } else {
+      // 비밀번호를 맞히면 원래 글을 불러와서 고칠 수 있어요
+      acts.append(btn("내 글 고치기", "sm", () => inlinePrompt(slot, { placeholder: "글 비밀번호", okLabel: "확인",
+        onOk: async (pw) => {
+          const dd = await api.gbOpen(r.id, pw); if (!dd) return false;
+          inlinePrompt(slot, { placeholder: "고칠 내용을 적어 주세요", multiline: true, value: dd.content || "", okLabel: "저장",
+            onOk: async (text) => { if (!text.trim()) throw new Error("내용을 적어 주세요."); const ok = await api.gbEdit(r.id, pw, text); if (!ok) return false; await reload(); } });
+        } })));
       acts.append(btn("내 글 지우기", "sm", () => inlinePrompt(slot, { placeholder: "글 비밀번호", okLabel: "삭제", okClass: "danger",
         onOk: async (pw) => { const ok = await api.gbDelete(r.id, pw); if (!ok) return false; await reload(); } })));
     }
