@@ -1823,6 +1823,8 @@ function openDoor() {
   const door = $("door"), bar = $("pbar"), pct = $("doorPct"), enter = $("doorEnter");
   for (let i = 0; i < 20; i++) bar.append(el("i"));
   door.hidden = false; document.body.classList.add("door-open");
+  const dvOpen = $("doorVideo");
+  if (dvOpen && !matchMedia("(prefers-reduced-motion: reduce)").matches) { dvOpen.muted = true; dvOpen.play().catch(() => {}); }
   const cells = [...bar.children];
   const finish = () => {
     cells.forEach(c => c.classList.add("on")); pct.textContent = "99%";
